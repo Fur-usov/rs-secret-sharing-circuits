@@ -1,5 +1,5 @@
 from collections import Counter
-from itertools import combinations, product
+from itertools import combinations, combinations_with_replacement, product
 
 import pytest
 
@@ -133,6 +133,9 @@ def test_nested_product_reconstruction(to, ti, rng):
 def test_insufficient_product_parameters(rng):
     for c in [make_composition(5, 2, 1, 3, 1), make_composition(5, 3, 1, 2, 1)]:
         assert not c.is_multiplicative()
+        assert not c.is_strongly_multiplicative()
+        with pytest.raises(ValueError):
+            c.product_access_parameters()
         assert not c.can_reconstruct_product(c.participants)
         products = c.multiply_shares(c.share(1, rng), c.share(2, rng))
         with pytest.raises(ValueError):
@@ -165,10 +168,9 @@ def test_invalid_structure_and_fields(rng):
     (4, 1, 5, 2, False), (5, 2, 4, 1, False),
 ])
 def test_product_after_private_deletions(no, to, ni, ti, strong, rng):
-    from itertools import combinations_with_replacement
-
     c = make_composition(31, no, to, ni, ti)
     shares = c.multiply_shares(c.share(7, rng), c.share(11, rng))
+    assert c.is_strongly_multiplicative() == strong
     failures = 0
     # Access depends only on counts in each block, up to permutations.
     for counts in combinations_with_replacement(range(ni + 1), no):
@@ -181,3 +183,19 @@ def test_product_after_private_deletions(no, to, ni, ti, strong, rng):
             continue
         assert c.reconstruct_product(remaining) == 7 * 11 % 31
     assert (failures == 0) == strong
+
+
+@pytest.mark.parametrize("no,to,ni,ti", [(4, 1, 4, 1), (3, 1, 5, 2), (4, 0, 3, 1), (1, 0, 1, 0)])
+def test_composite_product_bounds(no, to, ni, ti):
+    c = make_composition(7, no, to, ni, ti)
+    minimum, largest_failure = c.total_shares, -1
+    for counts in combinations_with_replacement(range(ni + 1), no):
+        present = [(i, j) for i, count in enumerate(counts) for j in range(count)]
+        if c.can_reconstruct_product(present):
+            minimum = min(minimum, len(present))
+        else:
+            largest_failure = max(largest_failure, len(present))
+    bounds = c.product_access_parameters()
+    assert bounds["minimum_authorized_size"] == minimum
+    assert bounds["guaranteed_reconstruction_size"] == largest_failure + 1
+    assert bounds["guaranteed_deletions"] == c.total_shares - largest_failure - 1

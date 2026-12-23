@@ -63,6 +63,8 @@ PROPERTY_NAMES = {
     "test_same_cardinality_does_not_determine_access": "Непороговый характер структуры доступа",
     "test_exact_privacy_of_all_unauthorized_sets": "Точная приватность всех неавторизованных множеств",
     "test_block_isolation_and_custom_evaluation_points": "Изоляция блоков и пользовательские точки",
+    "test_product_after_private_deletions": "Умножение после удаления приватных групп",
+    "test_composite_product_bounds": "Точные границы восстановления произведения",
     "test_nested_product_reconstruction": "Вложенное восстановление произведений",
     "test_insufficient_product_parameters": "Недостаточные параметры композиции",
     "test_invalid_identifiers": "Отклонение неверных идентификаторов",
@@ -189,6 +191,14 @@ TEST_IO = {
     "test_block_isolation_and_custom_evaluation_points": (
         "Разные внешние/внутренние точки и записанный поток случайности",
         "Каждый блок кодирует нужную внешнюю долю с независимой случайностью",
+    ),
+    "test_product_after_private_deletions": (
+        "Все профили приватных удалений в четырёх композициях",
+        "Восстановление для всех профилей возможно ровно при сильном свойстве обоих уровней",
+    ),
+    "test_composite_product_bounds": (
+        "Все профили доступных долей, включая нулевые пороги приватности",
+        "Минимум, гарантия восстановления и число допустимых потерь совпадают с перебором",
     ),
     "test_nested_product_reconstruction": (
         "Все пары секретов и минимальные наборы блоков/листьев",

@@ -8,7 +8,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from field import require_integer
-from multiplication import is_multiplicative, reconstruct_product
+from multiplication import is_multiplicative, is_strongly_multiplicative, reconstruct_product
 from polynomial import RandomSource
 from shamir import ShamirScheme
 
@@ -35,8 +35,8 @@ class HierarchicalShamirComposition:
 
     Leaf (i,j) receives G_i(z_j). Degrees are <= outer.t and <= inner.t.
     Authorization requires outer.k blocks with at least inner.k leaves each.
-    Both schemes must use the same field. No strong multiplicativity property
-    for the composed access structure is asserted by this API.
+    Both schemes must use the same field. Strong multiplication is evaluated
+    against every private coalition of the composed access structure.
     """
 
     outer: ShamirScheme
@@ -165,6 +165,26 @@ class HierarchicalShamirComposition:
         Refers to the implemented nested linear product reconstruction only.
         """
         return is_multiplicative(self.outer) and is_multiplicative(self.inner)
+
+    def is_strongly_multiplicative(self) -> bool:
+        """Recover products after removing any private coalition, including large ones."""
+        return is_strongly_multiplicative(self.outer) and is_strongly_multiplicative(self.inner)
+
+    def product_access_parameters(self) -> dict[str, int]:
+        """Exact product thresholds. The deletion bound concerns arbitrary missing leaves."""
+        if not self.is_multiplicative():
+            raise ValueError("the two levels do not support product reconstruction")
+        required_blocks = 2 * self.outer.t + 1
+        required_leaves = 2 * self.inner.t + 1
+        # The smallest disabling deletion leaves too few qualified blocks.
+        losses = (self.outer.n - 2 * self.outer.t) * (self.inner.n - 2 * self.inner.t)
+        return {
+            "required_blocks": required_blocks,
+            "required_leaves_per_block": required_leaves,
+            "minimum_authorized_size": required_blocks * required_leaves,
+            "guaranteed_reconstruction_size": self.total_shares - losses + 1,
+            "guaranteed_deletions": losses - 1,
+        }
 
     def can_reconstruct_product(self, participants: Iterable[Participant]) -> bool:
         """Whether >= 2t_o+1 blocks each contain >= 2t_i+1 product observations."""
